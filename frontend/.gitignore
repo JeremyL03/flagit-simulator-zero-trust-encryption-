@@ -1,0 +1,21 @@
+venv/
+.venv/
+env/
+*.log
+.DS_Store
+<<<<<<< HEAD:.gitignore
+Thumbs.db
+node_modules/
+src/phishingDetector/venv/
+**/__pycache__/
+*.pyc
+dist/
+=======
+.env
+.env.local
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+>>>>>>> upstream/development/flagit-backend:frontend/.gitignore

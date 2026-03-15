@@ -1,0 +1,287 @@
+.threat-screen {
+  padding: 24px 20px;
+  color: white;
+  background-color: #0f172a;
+  /* Deep modern navy instead of flat maroon */
+  background-image: radial-gradient(circle at top right, rgba(239, 68, 68, 0.1), transparent 400px);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  position: relative;
+}
+
+.header,
+.main-content,
+.actions {
+  position: relative;
+  z-index: 2;
+}
+
+/* Header & Logo */
+.logo-container {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 15px;
+}
+
+.logo-box.warning-box {
+  background: rgba(127, 29, 29, 0.4);
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  box-shadow: 0 4px 15px rgba(239, 68, 68, 0.2);
+}
+
+.logo-box {
+  width: 65px;
+  height: 65px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.logo-box img {
+  width: 45px;
+  height: 45px;
+  object-fit: contain;
+  display: block;
+}
+
+.logo-text h1 {
+  margin: 0 0 4px 0;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+/* Status & Confidence */
+.status-badge-container {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.confidence-badge {
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.confidence-badge.high {
+  background: #ef4444;
+  color: white;
+}
+
+.confidence-badge.medium {
+  background: #f97316;
+  color: white;
+}
+
+.text-red {
+  color: #fca5a5 !important;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Main Content area */
+.danger-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.danger-icon {
+  font-size: 42px;
+  margin-bottom: 8px;
+  color: #ef4444;
+  filter: drop-shadow(0 0 15px rgba(239, 68, 68, 0.6));
+}
+
+.danger-container h2 {
+  font-size: 20px;
+  font-weight: 800;
+  margin: 0 0 8px 0;
+  color: #f87171;
+  letter-spacing: 1px;
+}
+
+.status-text {
+  font-size: 13px;
+  color: #cbd5e1;
+  text-align: center;
+  line-height: 1.5;
+  max-width: 290px;
+  margin-bottom: 20px;
+}
+
+/* --- NEW: Carousel & Threat Card Styling --- */
+.carousel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-bottom: none;
+  border-radius: 12px 12px 0 0;
+  padding: 8px 12px;
+}
+
+.carousel-nav-btn {
+  background: none;
+  border: none;
+  color: #fca5a5;
+  cursor: pointer;
+  padding: 4px 10px;
+  font-size: 14px;
+  transition: all 0.2s;
+  border-radius: 6px;
+}
+
+.carousel-nav-btn:hover {
+  background: rgba(239, 68, 68, 0.2);
+  color: white;
+}
+
+.carousel-indicator {
+  font-size: 12px;
+  font-weight: 700;
+  color: #fca5a5;
+  letter-spacing: 1px;
+}
+
+.threat-sender-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #94a3b8;
+  margin-bottom: 10px;
+}
+
+.threat-details {
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: 12px;
+  padding: 15px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.threat-details.has-carousel {
+  border-radius: 0 0 12px 12px;
+}
+
+.threat-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.threat-item:last-child {
+  margin-bottom: 0;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  background: #ef4444;
+  border-radius: 50%;
+  margin-top: 6px;
+  flex-shrink: 0;
+  box-shadow: 0 0 8px #ef4444;
+}
+
+.threat-item p {
+  margin: 0;
+  font-size: 12px;
+  color: #f1f5f9;
+  line-height: 1.5;
+  text-align: left;
+}
+
+/* Auth Status Box */
+.auth-status-box {
+  display: flex;
+  justify-content: space-around;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 12px;
+  border-radius: 12px;
+  margin-top: 15px;
+}
+
+.auth-item {
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #cbd5e1;
+}
+
+.icon-green {
+  color: #4ade80;
+}
+
+.icon-yellow {
+  color: #fbbf24;
+}
+
+/* Actions */
+.actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: auto;
+}
+
+.btn-primary-danger {
+  background: #ef4444;
+  color: white;
+  border: none;
+  padding: 14px 24px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  width: 100%;
+  box-shadow: 0 4px 15px rgba(239, 68, 68, 0.3);
+}
+
+.btn-primary-danger:hover {
+  background: #dc2626;
+  transform: translateY(-1px);
+}
+
+.btn-secondary-danger {
+  background: rgba(0, 0, 0, 0.2);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  padding: 14px 24px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  width: 100%;
+}
+
+.btn-secondary-danger:hover {
+  background: rgba(239, 68, 68, 0.15);
+  color: white;
+}
