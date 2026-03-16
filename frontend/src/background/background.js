@@ -37,25 +37,33 @@ function updateLastActivePlatform(tabId, url) {
   }
 }
 
-// 🚨 MODIFIED: Added state clearing on tab activation
+// --- NEW HELPER: Clears state for the specific website ---
+function clearTabState(tabId, tabUrl) {
+  if (tabUrl && tabUrl.startsWith('http')) {
+    try {
+      const hostname = new URL(tabUrl).hostname;
+      const stateKey = `scanningState_${hostname}`; // Matches content.js exactly!
+
+      chrome.storage.local.remove([stateKey, 'scanResult', 'chatReport', 'scanningState', 'popupReason', 'currentEmailId'], () => {
+        updateLastActivePlatform(tabId, tabUrl);
+      });
+    } catch (e) { console.error("URL parsing error", e); }
+  }
+}
+
+// 🚨 MODIFIED: Catches tab switching - ONLY update platform, DO NOT wipe memory!
 chrome.tabs.onActivated.addListener(({ tabId }) => {
   chrome.tabs.get(tabId, (tab) => {
     if (tab?.url) {
-      // Clear specific scan data keys so the new tab doesn't inherit the previous tab's threat status
-      chrome.storage.local.remove(['scanResult', 'chatReport', 'scanningState', 'popupReason', 'currentEmailId'], () => {
-        updateLastActivePlatform(tabId, tab.url);
-      });
+      updateLastActivePlatform(tabId, tab.url);
     }
   });
 });
 
-// 🚨 MODIFIED: Added state clearing on URL update
+// 🚨 MODIFIED: Catches SPA URL changes without a full page reload
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
-  if (changeInfo.status === "complete" && tab?.url) {
-    // Also clear state when navigating within the same tab to ensure fresh results
-    chrome.storage.local.remove(['scanResult', 'chatReport', 'scanningState', 'popupReason', 'currentEmailId'], () => {
-      updateLastActivePlatform(tabId, tab.url);
-    });
+  if (changeInfo.url) {
+    updateLastActivePlatform(tabId, changeInfo.url);
   }
 });
 
@@ -142,6 +150,31 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         console.error("[BG DEBUG] Proxy Fetch Error:", error);
         sendResponse({ error: error.message });
       });
+    return true; // Keep the message channel open for the async fetch
+  }
+
+  // --- F. HANDLE USER REPORTS (FALSE POSITIVES/MISSED THREATS) ---
+  if (request.type === "SEND_REPORT") {
+    console.log("%c[BG DEBUG] 📝 Sending user report to backend...", "color: #eab308; font-weight: bold;");
+
+    fetch("http://127.0.0.1:8000/report/phishing", {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request.payload)
+    })
+      .then(res => {
+        if (!res.ok) throw new Error(`Server error: ${res.status}`);
+        return res.json();
+      })
+      .then(data => {
+        console.log("%c[BG DEBUG] ✅ Report successfully saved to MongoDB!", "color: #22c55e;");
+        sendResponse({ success: true, data: data });
+      })
+      .catch(error => {
+        console.error("[BG DEBUG] ❌ Report Fetch Error:", error);
+        sendResponse({ success: false, error: error.message });
+      });
+
     return true; // Keep the message channel open for the async fetch
   }
 

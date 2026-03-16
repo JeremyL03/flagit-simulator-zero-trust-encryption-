@@ -12,18 +12,30 @@ import {
   faChevronLeft,
   faChevronRight
 } from '@fortawesome/free-solid-svg-icons';
+import ReportButton from './ReportButton';
 import './ThreatScreen.css';
 
 export default function ThreatScreen({ setScreen, scanResult }) {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [currentText, setCurrentText] = useState("");
 
-  const threats = scanResult?.detectedPhishing || [scanResult];
+  // --- DATA NORMALIZATION ---
+  const threats = scanResult?.detectedPhishing || (scanResult ? [scanResult] : []);
   const totalThreats = threats.length;
   const currentThreat = threats[currentIndex];
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // 🚨 BULLETPROOF DOM SYNC
-  // ─────────────────────────────────────────────────────────────────────────────
+  // 1. Fetch the actual content text for the report
+  useEffect(() => {
+    if (typeof chrome !== "undefined" && chrome.storage) {
+      chrome.storage.local.get(['currentEmailText'], (data) => {
+        if (data.currentEmailText) {
+          setCurrentText(data.currentEmailText);
+        }
+      });
+    }
+  }, []);
+
+  // 2. 🚨 BULLETPROOF DOM SYNC (Highlights elements in the background)
   useEffect(() => {
     if (totalThreats <= 1 || !currentThreat || !currentThreat.threatId) return;
     if (typeof chrome === "undefined" || !chrome.tabs) return;
@@ -33,8 +45,7 @@ export default function ThreatScreen({ setScreen, scanResult }) {
         chrome.tabs.sendMessage(tabs[0].id, {
           type: "SET_ACTIVE_THREAT",
           threatId: currentThreat.threatId
-        }, (response) => {
-          // Catch and silently ignore standard Chrome pipeline disconnects
+        }, () => {
           if (chrome.runtime.lastError) {
             console.log("[FlagIt Popup] Sync delayed - waiting for content.js");
           }
@@ -42,6 +53,20 @@ export default function ThreatScreen({ setScreen, scanResult }) {
       }
     });
   }, [currentIndex, currentThreat, totalThreats]);
+
+  // --- SAFETY GUARD: Prevent Blank Screen if data is missing ---
+  if (!scanResult && totalThreats === 0) {
+    return (
+      <div className="threat-screen">
+        <div className="main-content" style={{ textAlign: 'center', paddingTop: '50px' }}>
+          <p>Loading threat data...</p>
+          <button className="btn-secondary-danger" onClick={() => setScreen('platformList')}>
+            Back
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const platform = scanResult?.platform || threats[0]?.platform || "unknown";
   const isEmail = platform === "gmail" || platform === "outlook";
@@ -61,7 +86,8 @@ export default function ThreatScreen({ setScreen, scanResult }) {
 
   const handleBack = () => {
     if (typeof chrome !== "undefined" && chrome.storage) {
-      chrome.storage.local.remove(["popupReason", "chatReport", "scanResult"], () => {
+      // Clean up all scan-related data when going back
+      chrome.storage.local.remove(["popupReason", "chatReport", "scanResult", "currentEmailText"], () => {
         setScreen('platformList');
       });
     } else {
@@ -71,6 +97,7 @@ export default function ThreatScreen({ setScreen, scanResult }) {
 
   return (
     <div className="threat-screen">
+      {/* PINNED HEADER */}
       <div className="header">
         <div className="logo-container">
           <div className="logo-box warning-box">
@@ -88,6 +115,7 @@ export default function ThreatScreen({ setScreen, scanResult }) {
         </div>
       </div>
 
+      {/* SCROLLABLE CONTENT AREA */}
       <div className="main-content">
         <div className="danger-container">
           <div className="danger-icon">
@@ -106,7 +134,6 @@ export default function ThreatScreen({ setScreen, scanResult }) {
         </div>
 
         <div className="threat-group-container">
-
           {totalThreats > 1 && (
             <div className="carousel-header">
               <button className="carousel-nav-btn" onClick={handlePrev}>
@@ -154,11 +181,21 @@ export default function ThreatScreen({ setScreen, scanResult }) {
         )}
       </div>
 
+      {/* PINNED ACTIONS */}
       <div className="actions">
         <button className="btn-primary-danger" onClick={() => window.open('http://localhost:5173/report', '_blank')}>
           <FontAwesomeIcon icon={faMagnifyingGlassChart} style={{ marginRight: '8px' }} />
           Deep AI Analysis
         </button>
+
+        {/* Dynamic Report Button: Context is "False Positive" on this screen */}
+        <ReportButton
+          platform={platform}
+          text={currentText}
+          sender={currentThreat?.sender}
+          type="false_positive"
+        />
+
         <button className="btn-secondary-danger" onClick={handleBack}>
           <FontAwesomeIcon icon={faArrowLeft} style={{ marginRight: '8px' }} />
           Back to Dashboard

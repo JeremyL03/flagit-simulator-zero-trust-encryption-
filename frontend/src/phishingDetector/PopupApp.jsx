@@ -9,10 +9,12 @@ export default function PopupApp() {
     switch (currentScreen) {
       case "scanning":
       case "paused":
-        return { width: "360px", height: "70px" }; 
+      case "safe": // 👈 Moved this here to match scanning size
+        return { width: "360px", height: "70px" };
+
       case "threat":
-        return { width: "360px", height: "600px" }; 
-      case "safe":
+        return { width: "360px", height: "600px" };
+
       case "platformList":
       case "start":
       default:
@@ -22,24 +24,21 @@ export default function PopupApp() {
 
   const size = getPopupSize();
 
-  // Handle Chrome Popup Resizing
   useEffect(() => {
-    // 1. Reset document/body defaults
-    document.documentElement.style.margin = "0";
-    document.documentElement.style.padding = "0";
-    document.body.style.margin = "0";
-    document.body.style.padding = "0";
-    
-    // 2. Apply dynamic dimensions
+    // Apply dynamic dimensions to the browser's actual popup window
     document.documentElement.style.width = size.width;
     document.documentElement.style.height = size.height;
     document.body.style.width = size.width;
     document.body.style.height = size.height;
 
-    // 3. Prevent scroll jumping during transitions
+    // Standard resets
+    document.documentElement.style.margin = "0";
+    document.documentElement.style.padding = "0";
+    document.body.style.margin = "0";
+    document.body.style.padding = "0";
     document.documentElement.style.overflow = "hidden";
     document.body.style.overflow = "hidden";
-  }, [size]); // Re-runs whenever the screen changes
+  }, [size]);
 
   const handleScreenChange = (screen) => {
     console.log("📢 PopupApp screen change:", screen);
@@ -47,14 +46,15 @@ export default function PopupApp() {
   };
 
   return (
-    <div style={{ 
+    <div style={{
       width: size.width,
       height: size.height,
       backgroundColor: "#0a1a2f",
-      overflow: "hidden", 
+      overflow: "hidden",
       boxSizing: "border-box",
       display: "flex",
-      flexDirection: "column"
+      flexDirection: "column",
+      transition: "height 0.2s ease-in-out" // Added a tiny smooth transition
     }}>
       <DetectorContainer onScreenChange={handleScreenChange} />
     </div>

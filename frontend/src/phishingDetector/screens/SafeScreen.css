@@ -1,225 +1,57 @@
-.safe-screen {
-  padding: 24px 20px;
-  color: white;
-  background-color: #0f172a;
-  /* Deep modern navy to match Threat screen */
-  background-image: radial-gradient(circle at top right, rgba(34, 197, 94, 0.1), transparent 400px);
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  width: 100%;
-  overflow: hidden;
-  box-sizing: border-box;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  position: relative;
-}
-
-.header,
-.main-content,
-.actions {
-  position: relative;
-  z-index: 2;
-}
-
-/* Header & Logo */
-.logo-container {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  margin-bottom: 15px;
-}
-
-.logo-box.safe-box {
-  background: rgba(6, 78, 59, 0.4);
-  border: 1px solid rgba(16, 185, 129, 0.5);
-  box-shadow: 0 4px 15px rgba(16, 185, 129, 0.2);
-}
-
-.logo-box {
-  width: 65px;
-  height: 65px;
-  border-radius: 14px;
+.safe-screen-compact {
+  width: 360px;
+  height: 70px;
+  /* Matches ScanningScreen height */
+  background: #0a1a2f;
+  /* Matching your detector container background */
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
 }
 
-.logo-box img {
-  width: 45px;
-  height: 45px;
-  object-fit: contain;
-  display: block;
-}
-
-.logo-text h1 {
-  margin: 0 0 4px 0;
-  font-size: 24px;
-  font-weight: 800;
-  letter-spacing: 0.5px;
-}
-
-/* Status & Confidence */
-.status-badge-container {
+.safe-content-compact {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-}
-
-.confidence-badge {
-  font-size: 10px;
-  padding: 2px 8px;
-  border-radius: 6px;
-  text-transform: uppercase;
-  font-weight: 800;
-  letter-spacing: 0.5px;
-}
-
-.confidence-badge.safe {
-  background: #10b981;
-  color: white;
-}
-
-.text-green {
-  color: #6ee7b7 !important;
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-/* Main Content */
-.safe-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-top: 10px;
-}
-
-.safe-icon {
-  font-size: 42px;
-  margin-bottom: 8px;
-  color: #22c55e;
-  filter: drop-shadow(0 0 15px rgba(34, 197, 94, 0.6));
-}
-
-.safe-container h2 {
-  font-size: 20px;
-  font-weight: 800;
-  margin: 0 0 8px 0;
-  color: #4ade80;
-  letter-spacing: 1px;
-}
-
-.status-text {
-  font-size: 13px;
-  color: #cbd5e1;
-  text-align: center;
-  line-height: 1.5;
-  max-width: 290px;
-  margin-bottom: 20px;
-}
-
-/* Insights Box */
-.safe-details {
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(34, 197, 94, 0.3);
-  border-radius: 12px;
-  padding: 15px;
   width: 100%;
-  box-sizing: border-box;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
 }
 
-.insights-title {
-  margin: 0 0 10px 0;
-  font-size: 11px;
-  color: #94a3b8;
-  font-weight: 700;
-  text-align: left;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.safe-item {
+.safe-icon-area {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 12px;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
 }
 
-.safe-item:last-child {
-  margin-bottom: 0;
-}
-
-.dot-green {
-  width: 6px;
-  height: 6px;
-  background: #22c55e;
+.check-circle {
+  width: 28px;
+  height: 28px;
+  background: rgba(34, 197, 94, 0.1);
+  border: 2px solid #22c55e;
   border-radius: 50%;
-  margin-top: 6px;
-  flex-shrink: 0;
-  box-shadow: 0 0 8px #22c55e;
-}
-
-.safe-item p {
-  margin: 0;
-  font-size: 12px;
-  color: #f1f5f9;
-  line-height: 1.5;
-  text-align: left;
-}
-
-/* Auth Status Box (NEW) */
-.auth-status-box {
-  display: flex;
-  justify-content: space-around;
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  padding: 12px;
-  border-radius: 12px;
-  margin-top: 15px;
-}
-
-.auth-item {
-  font-size: 12px;
-  font-weight: 600;
   display: flex;
   align-items: center;
-  gap: 8px;
-  color: #cbd5e1;
+  justify-content: center;
 }
 
-.icon-green {
-  color: #4ade80;
+.check-mark {
+  color: #22c55e;
+  font-size: 16px;
+  font-weight: bold;
 }
 
-.icon-yellow {
-  color: #fbbf24;
+.safe-text-area {
+  flex: 1;
+  text-align: center;
 }
 
-/* Actions */
-.actions {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: auto;
-}
-
-.btn-secondary-safe {
-  background: rgba(0, 0, 0, 0.2);
-  color: #6ee7b7;
-  border: 1px solid rgba(34, 197, 94, 0.3);
-  padding: 14px 24px;
-  border-radius: 12px;
+.safe-text-area h2 {
+  color: #22c55e;
+  /* Green text for success */
   font-size: 14px;
+  margin: 0;
+  letter-spacing: 1.5px;
   font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s;
-  width: 100%;
-}
-
-.btn-secondary-safe:hover {
-  background: rgba(34, 197, 94, 0.15);
-  color: white;
+  text-transform: uppercase;
 }

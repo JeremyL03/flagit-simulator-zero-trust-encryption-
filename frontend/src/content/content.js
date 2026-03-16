@@ -10,10 +10,27 @@ const ENDPOINTS = {
 
 const hostname = window.location.hostname;
 const STATE_KEY = `scanningState_${hostname}`;
+const RESULT_KEY = `scanResult_${hostname}`;
 const scannedTextCache = new Map();
 
 let currentPlatform = null;
+if (hostname.includes('mail.google.com')) currentPlatform = 'gmail';
+else if (hostname.includes('outlook')) currentPlatform = 'outlook';
+else if (hostname.includes('telegram.org')) currentPlatform = 'telegram';
+else if (hostname.includes('teams')) currentPlatform = 'teams';
+
 let currentBatchId = null;
+let lastScanTriggerTime = 0;
+
+let isScannerActive = false;
+chrome.storage.onChanged.addListener((changes, namespace) => {
+  if (namespace === 'local' && changes.scannerStates && currentPlatform) {
+    const states = changes.scannerStates.newValue || {};
+    isScannerActive = (states[currentPlatform] === 'ON');
+    console.log(`%c[DEBUG] Scanner live-toggled: ${isScannerActive ? 'ON' : 'OFF'}`, "color: #f59e0b;");
+  }
+});
+
 const batchState = new Map();
 
 // --- 1. CSS HIGHLIGHTING ---
@@ -150,7 +167,7 @@ async function sendToServerForDetection(platform, subject, body, incomingTraceId
     }
   } catch (err) {
     if (associatedBatchId === currentBatchId) {
-      chrome.storage.local.set({ [STATE_KEY]: 'error', scanningState: 'idle' });
+      chrome.storage.local.set({ [STATE_KEY]: 'error' });
     }
   } finally {
     const batch = batchState.get(associatedBatchId);
@@ -161,38 +178,29 @@ async function sendToServerForDetection(platform, subject, body, incomingTraceId
   }
 }
 
-// 🚨 HELPER: THE GRAND FINALE. 
 function checkIfAllScansFinished(traceId, platform, batchId) {
   const batch = batchState.get(batchId);
   if (!batch || batchId !== currentBatchId) return;
 
   if (batch.activeScans === 0) {
     if (batch.threats.length > 0) {
-      // SET THREAT FIRST - Ensure is_phishing is true and state is threat_found
       chrome.storage.local.set({
         [STATE_KEY]: 'threat_found',
-        scanningState: 'idle',
-        popupReason: 'email_open',
-        currentEmailId: traceId,
-        scanResult: { detectedPhishing: batch.threats, platform, is_phishing: true }
+        [RESULT_KEY]: { detectedPhishing: batch.threats, platform, is_phishing: true }
       }, () => {
         safeSendMessage({ type: "SHOW_THREAT_WARNING", subject: batch.threats[0].sender });
         safeSendMessage({ type: "REQUEST_OPEN_POPUP" });
       });
 
     } else {
-      // ONLY set safe if the threats array is empty
       chrome.storage.local.set({
         [STATE_KEY]: 'safe',
-        scanningState: 'idle',
-        scanResult: { platform, is_phishing: false },
-        currentEmailId: traceId
+        [RESULT_KEY]: { platform, is_phishing: false }
       }, () => {
         safeSendMessage({ type: "SCAN_COMPLETED", emailId: traceId, scanResult: { platform, is_phishing: false } });
         safeSendMessage({ type: "REQUEST_OPEN_POPUP" });
       });
     }
-
     batchState.delete(batchId);
   }
 }
@@ -200,15 +208,17 @@ function checkIfAllScansFinished(traceId, platform, batchId) {
 // --- 4. PLATFORM DETECTORS ---
 function detectGmailEmailOpen() {
   document.addEventListener('click', (event) => {
+    if (!isScannerActive) return;
     const emailRow = event.target.closest('.zA');
     if (!emailRow || event.target.closest('[role="checkbox"], [data-tooltip]')) return;
 
+    lastScanTriggerTime = Date.now();
     const batchId = Date.now().toString();
     currentBatchId = batchId;
 
-    // 🚨 FIX: Clear old results immediately so the popup doesn't show previous "safe" state
-    chrome.storage.local.remove(['scanResult', 'chatReport', STATE_KEY], () => {
-      chrome.storage.local.set({ [STATE_KEY]: 'scanning', scanningState: 'scanning' });
+    // 🚨 FIX: Clear old results immediately using ISOLATED keys
+    chrome.storage.local.remove([STATE_KEY, RESULT_KEY], () => {
+      chrome.storage.local.set({ [STATE_KEY]: 'scanning' });
       safeSendMessage({ type: "REQUEST_OPEN_POPUP" });
     });
 
@@ -222,7 +232,7 @@ function detectGmailEmailOpen() {
         batchState.set(batchId, { activeScans: 1, threats: [] });
         sendToServerForDetection("gmail", subject, body, `gmail_${Date.now()}`, extractUrls(body), bodyNode, batchId);
       } else {
-        chrome.storage.local.set({ [STATE_KEY]: 'idle', scanningState: 'idle' });
+        chrome.storage.local.set({ [STATE_KEY]: 'idle' });
       }
     }, 1200);
   }, true);
@@ -230,15 +240,17 @@ function detectGmailEmailOpen() {
 
 function detectOutlookEmailOpen() {
   document.addEventListener('click', (event) => {
+    if (!isScannerActive) return;
     const emailRow = event.target.closest('[role="row"], [role="option"]');
     if (!emailRow || event.target.closest('button, [role="checkbox"]')) return;
 
+    lastScanTriggerTime = Date.now();
     const batchId = Date.now().toString();
     currentBatchId = batchId;
 
-    // 🚨 FIX: Clear old results immediately
-    chrome.storage.local.remove(['scanResult', 'chatReport', STATE_KEY], () => {
-      chrome.storage.local.set({ [STATE_KEY]: 'scanning', scanningState: 'scanning' });
+    // 🚨 FIX: Clear old results immediately using ISOLATED keys
+    chrome.storage.local.remove([STATE_KEY, RESULT_KEY], () => {
+      chrome.storage.local.set({ [STATE_KEY]: 'scanning' });
       safeSendMessage({ type: "REQUEST_OPEN_POPUP" });
     });
 
@@ -257,7 +269,7 @@ function detectOutlookEmailOpen() {
         batchState.set(batchId, { activeScans: 1, threats: [] });
         sendToServerForDetection("outlook", subject, body, `outlook_${Date.now()}`, extractUrls(body), bodyNode, batchId);
       } else {
-        chrome.storage.local.set({ [STATE_KEY]: 'idle', scanningState: 'idle' });
+        chrome.storage.local.set({ [STATE_KEY]: 'idle' });
       }
     }, 2000);
   }, true);
@@ -265,15 +277,17 @@ function detectOutlookEmailOpen() {
 
 function detectTelegramChatOpen() {
   document.addEventListener('click', (event) => {
+    if (!isScannerActive) return;
     const chatRow = event.target.closest('.ListItem, .chatlist-chat, [data-peer-id]');
     if (!chatRow) return;
 
+    lastScanTriggerTime = Date.now();
     const batchId = Date.now().toString();
     currentBatchId = batchId;
 
-    // 🚨 FIX: Clear old results immediately
-    chrome.storage.local.remove(['scanResult', 'chatReport', STATE_KEY], () => {
-      chrome.storage.local.set({ [STATE_KEY]: 'scanning', scanningState: 'scanning' });
+    // 🚨 FIX: Clear old results immediately using ISOLATED keys
+    chrome.storage.local.remove([STATE_KEY, RESULT_KEY], () => {
+      chrome.storage.local.set({ [STATE_KEY]: 'scanning' });
       safeSendMessage({ type: "REQUEST_OPEN_POPUP" });
     });
 
@@ -284,7 +298,7 @@ function detectTelegramChatOpen() {
       const validNodes = messages.filter(node => node.innerText.trim().length >= 5);
 
       if (validNodes.length === 0) {
-        chrome.storage.local.set({ [STATE_KEY]: 'idle', scanningState: 'idle' });
+        chrome.storage.local.set({ [STATE_KEY]: 'idle' });
         return;
       }
 
@@ -302,15 +316,18 @@ function detectTelegramChatOpen() {
 
 function detectTeamsChatOpen() {
   document.addEventListener('mousedown', (e) => {
+    if (!isScannerActive) return;
     const chatItem = e.target.closest('[data-tid="chat-list-item"], .fui-ChatListItem, [role="treeitem"]');
+
+    lastScanTriggerTime = Date.now();
 
     if (chatItem) {
       const batchId = Date.now().toString();
       currentBatchId = batchId;
 
-      // 🚨 FIX: Clear old results immediately
-      chrome.storage.local.remove(['scanResult', 'chatReport', STATE_KEY], () => {
-        chrome.storage.local.set({ [STATE_KEY]: 'scanning', scanningState: 'scanning' });
+      // 🚨 FIX: Clear old results immediately using ISOLATED keys
+      chrome.storage.local.remove([STATE_KEY, RESULT_KEY], () => {
+        chrome.storage.local.set({ [STATE_KEY]: 'scanning' });
         safeSendMessage({ type: "REQUEST_OPEN_POPUP" });
       });
 
@@ -323,7 +340,7 @@ function detectTeamsChatOpen() {
         const validNodes = lastMessages.filter(node => node.innerText.trim().length >= 5);
 
         if (validNodes.length === 0) {
-          chrome.storage.local.set({ [STATE_KEY]: 'idle', scanningState: 'idle' });
+          chrome.storage.local.set({ [STATE_KEY]: 'idle' });
           return;
         }
 
@@ -340,19 +357,20 @@ function detectTeamsChatOpen() {
 }
 
 // --- 5. INITIALIZATION & NAVIGATION ---
-if (hostname.includes('mail.google.com')) currentPlatform = 'gmail';
-else if (hostname.includes('telegram.org')) currentPlatform = 'telegram';
-else if (hostname.includes('teams.microsoft.com') || hostname.includes('teams.live.com')) currentPlatform = 'teams';
-else if (hostname.includes('outlook')) currentPlatform = 'outlook';
-
 if (currentPlatform) {
   chrome.runtime.sendMessage({ type: "CHECK_SCANNER_STATE", platform: currentPlatform }, (response) => {
-    if (response?.state === 'ON') {
-      if (currentPlatform === 'gmail') detectGmailEmailOpen();
-      if (currentPlatform === 'telegram') detectTelegramChatOpen();
-      if (currentPlatform === 'outlook') detectOutlookEmailOpen();
-      if (currentPlatform === 'teams') detectTeamsChatOpen();
-    } else if (response?.shouldPrompt) {
+
+    // 1. Set the initial kill switch state
+    isScannerActive = (response?.state === 'ON');
+
+    // 2. ALWAYS attach the listeners so they can be toggled live
+    if (currentPlatform === 'gmail') detectGmailEmailOpen();
+    if (currentPlatform === 'telegram') detectTelegramChatOpen();
+    if (currentPlatform === 'outlook') detectOutlookEmailOpen();
+    if (currentPlatform === 'teams') detectTeamsChatOpen();
+
+    // 3. Prompt user if uninitialized
+    if (response?.shouldPrompt) {
       showGatekeeperPrompt(currentPlatform);
     }
   });
@@ -361,20 +379,18 @@ if (currentPlatform) {
 let lastUrl = location.href;
 const navObserver = new MutationObserver(() => {
   if (location.href !== lastUrl) {
-    const oldUrl = lastUrl;
     lastUrl = location.href;
 
-    // Define deep content indicators
-    const deepContentKeywords = ['thread-f', '/id/', 'message', 'chat', 'compose'];
+    if (Date.now() - lastScanTriggerTime < 2000) {
+      console.log("🔄 FlagIt: URL changed, but ignoring because scan just started.");
+      return;
+    }
 
-    const wasInMessage = deepContentKeywords.some(keyword => oldUrl.includes(keyword));
-    const nowInList = !deepContentKeywords.some(keyword => lastUrl.includes(keyword));
+    console.log("🔄 FlagIt: URL changed. Resetting UI state.");
 
-    if (nowInList && wasInMessage) {
-      console.log("🔄 FlagIt: Navigated back to list view. Resetting UI state.");
-      if (chrome.runtime?.id) {
-        chrome.storage.local.remove([STATE_KEY, 'scanResult', 'chatReport', 'popupReason', 'scanningState', 'currentEmailId']);
-      }
+    // 🚨 FIX: Strictly clear only the isolated keys
+    if (chrome.runtime?.id) {
+      chrome.storage.local.remove([STATE_KEY, RESULT_KEY]);
     }
   }
 });

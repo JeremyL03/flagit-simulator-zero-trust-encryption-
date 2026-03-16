@@ -1,21 +1,29 @@
+# Python environments
 venv/
 .venv/
 env/
-*.log
-.DS_Store
-<<<<<<< HEAD:.gitignore
-Thumbs.db
-node_modules/
 src/phishingDetector/venv/
+
+# Python cache
 **/__pycache__/
 *.pyc
+
+# Node dependencies and builds
+node_modules/
 dist/
-=======
+
+# Environment variables (Keep these secret!)
 .env
 .env.local
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# IDE and Editor files
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
->>>>>>> upstream/development/flagit-backend:frontend/.gitignore
